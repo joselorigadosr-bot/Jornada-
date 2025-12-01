@@ -1,0 +1,21 @@
+{
+"name": "Calculadora de Jornada",
+"short_name": "Jornada 10.5h",
+"description": "Calculadora de jornada laboral (10.5 horas netas)",
+"start_url": "./calculadora.html",
+"display": "standalone",
+"background_color": "#ffffff",
+"theme_color": "#4f46e5",
+"icons": [
+{
+"src": "https://placehold.co/192x192/4f46e5/ffffff?text=10.5H",
+"sizes": "192x192",
+"type": "image/png"
+},
+{
+"src": "https://www.google.com/search?q=https://placehold.co/512x512/4f46e5/ffffff%3Ftext%3D10.5H",
+"sizes": "512x512",
+"type": "image/png"
+}
+]
+}

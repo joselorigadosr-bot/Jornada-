@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Horaria (10.5h, Input Rápido)</title>
+    <!-- Incluye el link al manifest para la funcionalidad PWA -->
+    <link rel="manifest" href="manifest.json">
+    <!-- Carga de Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos base para la fuente y el body */
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+        /* Estilos para que el input parezca un campo de texto simple y grande */
+        .time-input-styled {
+            text-align: center;
+            font-size: 1rem; /* Más pequeño que el anterior text-lg */
+            font-weight: 700; 
+            padding: 0.375rem; /* p-1.5, más pequeño */
+        }
+        /* Asegura que el contenedor de los campos no envuelva */
+        #calculator-container {
+            overflow: hidden; /* Oculta cualquier desbordamiento si la pantalla es muy pequeña */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex flex-col items-center p-4">
+
+    <!-- Mensaje de Confirmación de Copia (Oculto por defecto) -->
+    <div id="copy-message" class="fixed top-0 left-0 right-0 p-3 bg-green-500 text-white text-center font-semibold z-50 opacity-0 transition-opacity duration-300 pointer-events-none">
+        Hora copiada al portapapeles.
+    </div>
+
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl p-4 sm:p-6 border border-gray-200 mt-8">
+        <h1 class="text-3xl font-extrabold text-indigo-700 text-center mb-1">
+            Calculadora de Jornada
+        </h1>
+        <!-- Subtítulo compacto -->
+        <h2 class="text-center text-gray-600 font-semibold text-sm mb-6">
+            Cálculo Jornada 10H30M
+        </h2>
+        
+
+        <!-- Contenedor principal de los inputs: HORIZONTAL Y COMPACTO -->
+        <div id="calculator-container" class="flex flex-nowrap justify-between gap-1 sm:gap-4 mb-10 relative">
+
+            <!-- Entrada de Tiempo -->
+            <div class="w-[24%] flex flex-col items-center">
+                <label for="entrada" class="block text-[0.65rem] uppercase font-semibold tracking-wide text-center mb-1 text-gray-500">
+                    Entrada
+                </label>
+                <input type="text" id="entrada" value="" placeholder="HH:MM" maxlength="5"
+                       inputmode="numeric" pattern="\d*" 
+                       class="time-input-styled border-2 border-green-300 rounded-lg bg-green-100 text-green-800 shadow-sm w-full transition duration-150 focus:border-green-500 focus:ring focus:ring-green-200"
+                       oninput="formatTimeInput(event); calculateSalida();" />
+            </div>
+
+            <!-- Inicio Descanso -->
+            <div class="w-[24%] flex flex-col items-center">
+                <label for="break-start" class="block text-[0.65rem] uppercase font-semibold tracking-wide text-center mb-1 text-gray-500">
+                    Descanso
+                </label>
+                <input type="text" id="break-start" value="" placeholder="HH:MM" maxlength="5"
+                       inputmode="numeric" pattern="\d*"
+                       class="time-input-styled border-2 border-yellow-300 rounded-lg bg-yellow-100 text-yellow-800 shadow-sm w-full transition duration-150 focus:border-yellow-500 focus:ring focus:ring-yellow-200"
+                       oninput="formatTimeInput(event); calculateSalida();" />
+            </div>
+
+            <!-- Fin Descanso -->
+            <div class="w-[24%] flex flex-col items-center">
+                <label for="break-end" class="block text-[0.65rem] uppercase font-semibold tracking-wide text-center mb-1 text-gray-500">
+                    Vuelta
+                </label>
+                <input type="text" id="break-end" value="" placeholder="HH:MM" maxlength="5"
+                       inputmode="numeric" pattern="\d*"
+                       class="time-input-styled border-2 border-yellow-300 rounded-lg bg-yellow-100 text-yellow-800 shadow-sm w-full transition duration-150 focus:border-yellow-500 focus:ring focus:ring-yellow-200"
+                       oninput="formatTimeInput(event); calculateSalida();" />
+            </div>
+            
+            <!-- SALIDA (Display de Resultado) -->
+            <div class="w-[24%] relative flex flex-col items-center">
+                <label class="block text-[0.65rem] uppercase font-semibold tracking-wide text-center mb-1 text-gray-500">
+                    Salida
+                </label>
+                <div id="output-time" class="time-input-styled border-2 border-indigo-300 rounded-lg bg-indigo-100 text-center text-indigo-800 shadow-sm w-full flex items-center justify-center h-[2.2rem]">
+                    --:--
+                </div>
+                <!-- Botón de copiar (Se muestra al tener resultado) -->
+                <button
+                    onclick="copyToClipboard()"
+                    title="Copiar hora de salida"
+                    id="copy-button"
+                    class="absolute -bottom-7 text-xs bg-indigo-500 text-white py-0.5 px-2 rounded-full shadow-md hover:bg-indigo-600 transition duration-200 hidden"
+                >
+                    Copiar
+                </button>
+            </div>
+
+        </div>
+
+        <!-- Botón de Limpiar Campos -->
+        <div class="mt-8 flex justify-center">
+            <button
+                onclick="resetFields()"
+                class="text-sm text-gray-500 hover:text-red-600 transition duration-200 py-2 px-4 rounded-full bg-white border border-gray-300 shadow-sm hover:shadow-md"
+            >
+                🗑️ Limpiar Campos
+            </button>
+        </div>
+
+        <!-- Metas de Jornada -->
+        <div class="mt-10 pt-6 border-t border-gray-200">
+            <h2 class="text-xl font-semibold text-gray-700 mb-4">Resumen del Cálculo</h2>
+            <div class="flex flex-wrap justify-between gap-4 text-sm">
+                <div class="w-full sm:w-auto bg-blue-50 p-3 rounded-lg shadow-inner">
+                    <p class="font-medium text-blue-800">Horas Trabajadas Requeridas: <span class="font-extrabold">10:30</span></p>
+                </div>
+                <div class="w-full sm:w-auto bg-blue-50 p-3 rounded-lg shadow-inner">
+                    <p class="font-medium text-blue-800">Total en el Centro: <span id="tiempo-total" class="font-extrabold">--:--</span></p>
+                </div>
+                <div class="w-full sm:w-auto bg-blue-50 p-3 rounded-lg shadow-inner">
+                    <p class="font-medium text-blue-800">Duración del Descanso: <span id="duracion-descanso" class="font-extrabold">--:--</span></p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Duración de la jornada completa en minutos: 10 horas y 30 minutos = 630 minutos
+        const JORNADA_MINUTOS = 630; 
+        
+        /**
+         * Formatea el input del usuario de 4 dígitos (HHMM) a HH:MM.
+         * Se activa con cada tecla para abrir el teclado numérico en móvil.
+         * @param {Event} event - El evento de input.
+         */
+        function formatTimeInput(event) {
+            let input = event.target;
+            // Solo permitir dígitos en el valor inicial
+            let value = input.value.replace(/\D/g, ''); 
+
+            if (value.length > 4) {
+                value = value.substring(0, 4);
+            }
+
+            if (value.length > 2) {
+                // Inserta los dos puntos para obtener HH:MM
+                value = value.substring(0, 2) + ':' + value.substring(2);
+            }
+            
+            // Revisa si el valor final tiene 5 caracteres (HH:MM) para limitar el input
+            if (value.length > 5) {
+                value = value.substring(0, 5);
+            }
+
+            input.value = value;
+        }
+
+        /**
+         * Convierte una cadena de tiempo "HH:MM" a minutos totales desde medianoche.
+         * @param {string} timeStr - Cadena de tiempo (ej: "08:30").
+         * @returns {number | null} Minutos totales o null si el formato es inválido.
+         */
+        function timeToMinutes(timeStr) {
+            // Permite 4 caracteres (HHMM) o 5 (HH:MM)
+            if (!timeStr || (timeStr.length !== 4 && timeStr.length !== 5)) return null;
+            
+            let parts = timeStr.includes(':') ? timeStr.split(':') : [timeStr.substring(0, 2), timeStr.substring(2, 4)];
+
+            const [hours, minutes] = parts.map(Number);
+            if (isNaN(hours) || isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+            return hours * 60 + minutes;
+        }
+
+        /**
+         * Convierte minutos totales a una cadena de tiempo formateada "HH:MM".
+         * @param {number} totalMinutes - Minutos totales.
+         * @returns {string} Cadena de tiempo formateada.
+         */
+        function formatTime(totalMinutes) {
+            if (totalMinutes < 0) return `--:--`;
+            const hours = Math.floor(totalMinutes / 60) % 24;
+            const minutes = Math.floor(totalMinutes % 60);
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        }
+
+        /**
+         * Calcula y actualiza la hora de salida estimada.
+         */
+        function calculateSalida() {
+            const entradaStr = document.getElementById('entrada').value;
+            const inicioDescansoStr = document.getElementById('break-start').value;
+            const finDescansoStr = document.getElementById('break-end').value;
+
+            // Asegurarse de que el input de entrada tenga 4 o 5 caracteres para un cálculo válido
+            if (entradaStr.length < 4) {
+                updateOutput('--:--', '--:--', '--:--');
+                return;
+            }
+
+            const entradaMin = timeToMinutes(entradaStr);
+            const inicioDescansoMin = timeToMinutes(inicioDescansoStr);
+            const finDescansoMin = timeToMinutes(finDescansoStr);
+
+            if (entradaMin === null) {
+                updateOutput('--:--', '--:--', '--:--');
+                return;
+            }
+
+            let descansoDuracionMin = 0;
+            let tiempoTotalMin = JORNADA_MINUTOS; // 630 minutos
+
+            if (inicioDescansoMin !== null && finDescansoMin !== null && finDescansoMin > inicioDescansoMin) {
+                descansoDuracionMin = finDescansoMin - inicioDescansoMin;
+                tiempoTotalMin = JORNADA_MINUTOS + descansoDuracionMin;
+                updateOutput(formatTime(entradaMin + tiempoTotalMin), formatTime(tiempoTotalMin), formatTime(descansoDuracionMin));
+            } else {
+                // Si el descanso es inválido/incompleto, solo se calcula la jornada neta
+                updateOutput(formatTime(entradaMin + JORNADA_MINUTOS), formatTime(JORNADA_MINUTOS), '--:--');
+            }
+        }
+        
+        /**
+         * Función auxiliar para actualizar los elementos del DOM.
+         */
+        function updateOutput(salida, total, descanso) {
+            document.getElementById('output-time').textContent = salida;
+            document.getElementById('tiempo-total').textContent = total;
+            document.getElementById('duracion-descanso').textContent = descanso;
+            
+            const copyButton = document.getElementById('copy-button');
+            if (salida === '--:--') {
+                copyButton.classList.add('hidden');
+            } else {
+                copyButton.classList.remove('hidden');
+            }
+        }
+
+
+        /**
+         * Copia el texto de la hora de salida al portapapeles y muestra una notificación.
+         */
+        function copyToClipboard() {
+            const timeToCopy = document.getElementById('output-time').textContent;
+            
+            if (timeToCopy === '--:--') {
+                return;
+            }
+
+            // Usamos el método compatible con iFrame
+            const textarea = document.createElement('textarea');
+            textarea.value = timeToCopy;
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showCopyMessage();
+                } else {
+                    console.error("Fallo al intentar copiar el texto.");
+                }
+            } catch (err) {
+                console.error("Fallo al intentar copiar el texto: ", err);
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        /**
+         * Muestra el mensaje de confirmación de copia.
+         */
+        function showCopyMessage() {
+            const message = document.getElementById('copy-message');
+            message.style.opacity = '1';
+            
+            setTimeout(() => {
+                message.style.opacity = '0';
+            }, 2000);
+        }
+
+        /**
+         * Reinicia todos los campos y el resultado.
+         */
+        function resetFields() {
+            document.getElementById('entrada').value = '';
+            document.getElementById('break-start').value = '';
+            document.getElementById('break-end').value = '';
+            
+            updateOutput('--:--', '--:--', '--:--');
+        }
+
+        // Ejecutar el cálculo al cargar la página.
+        window.onload = calculateSalida;
+    </script>
+</body>
+</html>
+
